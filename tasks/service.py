@@ -24,3 +24,8 @@ def create_task(request: CreateTaskRequest, db : Session):
             }
         ],
     }
+
+
+def get_all_tasks(db: Session):
+    tasks = db.query(TaskModel).all()
+    return {"status": "Success", "Data": tasks}
