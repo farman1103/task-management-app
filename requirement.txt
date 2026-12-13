@@ -1,4 +1,5 @@
 fastapi[standard]
 pydantic-settings
 sqlalchemy
-    
+pyjwt
+pwdlib[argon2]
