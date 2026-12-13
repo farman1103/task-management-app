@@ -14,3 +14,6 @@ class UserResponseSchema(BaseModel):
     email: str
     username: str
 
+class LoginSchema(BaseModel):
+    username: str
+    password: str
