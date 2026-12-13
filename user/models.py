@@ -1,4 +1,4 @@
-from sqlachemy import Column, Integer, String, DateTime
+from sqlalchemy import Column, Integer, String, DateTime
 from utils.db import Base
 
 class UserModel(Base):
