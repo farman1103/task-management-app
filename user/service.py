@@ -1,9 +1,10 @@
 from user.schema import UserSchema, LoginSchema
 from sqlalchemy.orm import Session
-from fastapi import HTTPException
+from fastapi import HTTPException, Request, status
 from user.models import UserModel
 from pwdlib import PasswordHash
 import jwt
+from jwt.exceptions import InvalidTokenError
 from datetime import datetime, timedelta
 from utils.settings import settings
 
@@ -54,14 +55,30 @@ def login_user(data: LoginSchema, db: Session):
     if not verify_password(data.password, user.password):
         raise HTTPException(status_code=400, detail="Invalid password")
 
-    token_exp_time = datetime.now() + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    token_exp_time = datetime.now() + timedelta(seconds= settings.ACCESS_TOKEN_EXPIRE_MINUTES * 30)
     
     # Generate JWT token for the user 
     token = jwt.encode(
         {
             "id": user.id,
-            "exp": token_exp_time
+            "exp": token_exp_time.timestamp()
         },
         settings.SECRET_KEY,algorithm=settings.ALGORITHM)
     
     return {"token": token}
+
+def authenticate_user(request : Request, db : Session):
+    try:
+        token = request.headers.get("authorization")
+        if not token:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Token is missing")
+        token = token.split(" ")[1]
+        token_data = jwt.decode(token, settings.SECRET_KEY, settings.ALGORITHM)
+        id = token_data.get("id")
+
+        user = db.query(UserModel).filter(UserModel.id == id).first()
+        if not user:
+            raise HTTPException(status_code=400, detail="Invalid user")
+        return user, token_data
+    except InvalidTokenError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User is not authenticated")
